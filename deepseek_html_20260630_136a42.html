@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="description" content="Rust Raid Calculator - полный калькулятор рейдов с планировщиком, сравнением и историей">
+    <title>Rust Raid Calculator — Ultimate Pro Suite</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --bg-primary: #050505;
+            --bg-secondary: #0d0d0d;
+            --bg-tertiary: #161616;
+            --bg-card: #1a1a1a;
+            --bg-input: #1f1f1f;
+            --bg-hover: #242424;
+            --accent: #ff4d1a;
+            --accent-light: #ff6b3d;
+            --accent-glow: rgba(255, 77, 26, 0.55);
+            --gold: #f5a623;
+            --gold-light: #f7c06b;
+            --gold-glow: rgba(245, 166, 35, 0.45);
+            --blue: #3b82f6;
+            --blue-glow: rgba(59, 130, 246, 0.35);
+            --green: #10b981;
+            --green-glow: rgba(16, 185, 129, 0.35);
+            --red: #ef4444;
+            --red-glow: rgba(239, 68, 68, 0.35);
+            --purple: #8b5cf6;
+            --purple-glow: rgba(139, 92, 246, 0.35);
+            --text-primary: #ffffff;
+            --text-secondary: #b8b8b8;
+            --text-muted: #6e6e6e;
+            --border: #222222;
+            --border-hover: #383838;
+            --border-active: #ff4d1a;
+            --radius-xs: 4px;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --radius-2xl: 28px;
+            --shadow-xs: 0 1px 3px rgba(0,0,0,0.5);
+            --shadow-sm: 0 4px 12px rgba(0,0,0,0.6);
+            --shadow-md: 0 8px 30px rgba(0,0,0,0.7);
+            --shadow-lg: 0 20px 60px rgba(0,0,0,0.8);
+            --shadow-glow-accent: 0 0 40px rgba(255, 77, 26, 0.2);
+            --shadow-glow-gold: 0 0 40px rgba(245, 166, 35, 0.2);
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-fast: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-slow: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            background-image:
+                radial-gradient(ellipse at 15% 5%, rgba(255, 77, 26, 0.05) 0%, transparent 55%),
+                radial-gradient(ellipse at 85% 95%, rgba(245, 166, 35, 0.04) 0%, transparent 55%),
+                radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.01) 0%, transparent 70%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 8px;
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        .app-wrapper {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-top: 2px;
+            padding-bottom: 80px;
+            position: relative;
+        }
+
+        /* Particles */
+        .particles-layer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.25;
+        }
+        .particle-dot {
+            position: absolute;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: particleFloat linear infinite;
+            opacity: 0;
+        }
+        @keyframes particleFloat {
+            0% { transform: translateY(105vh) scale(0); opacity: 0; }
+            5% { opacity: 0.7; }
+            95% { opacity: 0.1; }
+            100% { transform: translateY(-5vh) scale(1.8); opacity: 0; }
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 18px;
+            background: rgba(13, 13, 13, 0.85);
+            border-radius: var(--radius-2xl);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            position: sticky;
+            top: 8px;
+            z-index: 100;
+            transition: var(--transition);
+        }
+        .header.scrolled { background: rgba(8, 8, 8, 0.95); border-color: var(--border-hover); }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-icon {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, #ff4d1a 0%, #b31200 100%);
+            border-radius: var(--radius-md);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 6px 25px rgba(255, 77, 26, 0.45);
+            animation: iconPulse 3s infinite;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            user-select: none;
+        }
+        .brand-icon:hover { transform: scale(1.08) rotate(-3deg); }
+        @keyframes iconPulse {
+            0%, 100% { box-shadow: 0 6px 25px rgba(255, 77, 26, 0.45); }
+            50% { box-shadow: 0 6px 40px rgba(255, 77, 26, 0.75); }
+        }
+        .brand-text h1 {
+            font-size: 1.3rem; font-weight: 900; letter-spacing: -0.5px; line-height: 1.2;
+            background: linear-gradient(135deg, #ffffff 0%, #cccccc 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .brand-text .ver {
+            font-size: 0.58rem; color: var(--text-muted); font-weight: 700;
+            letter-spacing: 2.5px; text-transform: uppercase;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .status-dot {
+            width: 6px; height: 6px; background: var(--green); border-radius: 50%;
+            animation: statusBlink 2s infinite; display: inline-block;
+        }
+        @keyframes statusBlink {
+            0%, 100% { opacity: 1; box-shadow: 0 0 6px var(--green-glow); }
+            50% { opacity: 0.3; box-shadow: 0 0 2px var(--green-glow); }
+        }
+        .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .search-wrap { position: relative; }
+        .search-input {
+            padding: 8px 12px 8px 32px;
+            background: var(--bg-input); border: 2px solid var(--border);
+            border-radius: 22px; color: var(--text-primary);
+            font-size: 0.8rem; font-family: inherit; font-weight: 500;
+            outline: none; transition: var(--transition); width: 170px;
+        }
+        .search-input::placeholder { color: var(--text-muted); }
+        .search-input:focus { border-color: var(--border-active); box-shadow: 0 0 0 3px rgba(255,77,26,0.07); width: 200px; }
+        .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 0.8rem; color: var(--text-muted); pointer-events: none; }
+        .lang-switcher { display: flex; gap: 2px; background: var(--bg-tertiary); border-radius: 18px; padding: 2px; border: 1px solid var(--border); }
+        .lang-btn {
+            padding: 5px 9px; border: none; background: transparent; border-radius: 16px;
+            cursor: pointer; font-size: 0.68rem; font-weight: 700; color: var(--text-secondary);
+            transition: var(--transition-fast); font-family: inherit; letter-spacing: 0.3px; white-space: nowrap;
+        }
+        .lang-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+        .lang-btn.active { background: var(--accent); color: #fff; box-shadow: 0 3px 12px var(--accent-glow); }
+
+        /* Quick Actions */
+        .quick-bar { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+        .quick-btn {
+            padding: 6px 12px; background: var(--bg-tertiary); border: 1px solid var(--border);
+            border-radius: 18px; color: var(--text-secondary); font-size: 0.68rem; font-weight: 600;
+            cursor: pointer; transition: var(--transition-fast); font-family: inherit;
+            white-space: nowrap; display: flex; align-items: center; gap: 4px;
+        }
+        .quick-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,77,26,0.05); }
+        .quick-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(245,166,35,0.1); }
+        .live-clock { margin-left: auto; font-size: 0.62rem; color: var(--text-muted); white-space: nowrap; }
+
+        /* Tabs */
+        .tabs-nav {
+            display: flex; gap: 3px; background: var(--bg-secondary); border-radius: var(--radius-xl);
+            padding: 4px; border: 1px solid var(--border); overflow-x: auto;
+            box-shadow: var(--shadow-sm); position: sticky; top: 82px; z-index: 50;
+        }
+        .tab-btn {
+            padding: 9px 16px; border: none; background: transparent; border-radius: var(--radius-lg);
+            cursor: pointer; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);
+            transition: var(--transition-fast); font-family: inherit; white-space: nowrap;
+            display: flex; align-items: center; gap: 6px; position: relative;
+        }
+        .tab-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.03); }
+        .tab-btn.active { background: var(--accent); color: #fff; box-shadow: 0 5px 18px var(--accent-glow); }
+        .tab-badge {
+            background: var(--red); color: #fff; font-size: 0.52rem; font-weight: 700;
+            padding: 2px 6px; border-radius: 10px; display: none; animation: badgePulse 2s infinite;
+        }
+        @keyframes badgePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        /* Tab Content */
+        .tab-panel { display: none; animation: fadeSlideIn 0.35s ease; }
+        .tab-panel.active { display: block; }
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Grid */
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 500px) {
+            .header { flex-direction: column; align-items: stretch; }
+            .header-actions { justify-content: center; }
+            .search-input { width: 100%; }
+            .search-input:focus { width: 100%; }
+            .brand { justify-content: center; }
+            .tabs-nav { top: 120px; }
+            .quick-bar { justify-content: center; }
+        }
+
+        /* Card */
+        .card {
+            background: var(--bg-card); border-radius: var(--radius-xl);
+            border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+            padding: 18px; display: flex; flex-direction: column; gap: 12px;
+            transition: var(--transition); position: relative; overflow: hidden;
+        }
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent);
+            pointer-events: none;
+        }
+        .card:hover { border-color: var(--border-hover); box-shadow: var(--shadow-md); }
+        .card.full-width { grid-column: 1 / -1; }
+        .card-header {
+            display: flex; align-items: center; gap: 7px;
+            font-size: 0.68rem; font-weight: 700; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 1.8px;
+        }
+        .card-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+        .pulse-dot {
+            width: 7px; height: 7px; background: var(--accent); border-radius: 50%;
+            animation: pulseDot 1.5s infinite; display: inline-block;
+        }
+        @keyframes pulseDot {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255,77,26,0.6); }
+            50% { box-shadow: 0 0 0 7px rgba(255,77,26,0); }
+        }
+
+        /* Form */
+        .field { display: flex; flex-direction: column; gap: 4px; }
+        .field-label {
+            display: flex; align-items: center; gap: 5px;
+            font-size: 0.65rem; font-weight: 700; color: var(--text-secondary);
+            text-transform: uppercase; letter-spacing: 1.2px;
+        }
+        select, .num-input {
+            width: 100%; padding: 11px 12px; background: var(--bg-input);
+            border: 2px solid var(--border); border-radius: var(--radius-md);
+            color: var(--text-primary); font-size: 0.88rem; font-family: inherit;
+            font-weight: 500; outline: none; transition: var(--transition);
+        }
+        select {
+            cursor: pointer; appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ff4d1a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 10px center; padding-right: 34px;
+        }
+        .num-input { cursor: text; background-image: none; padding-right: 12px; -moz-appearance: textfield; }
+        .num-input::-webkit-outer-spin-button, .num-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        select:hover, .num-input:hover { border-color: var(--border-hover); }
+        select:focus, .num-input:focus { border-color: var(--border-active); box-shadow: 0 0 0 4px rgba(255,77,26,0.05); }
+        .preset-row { display: flex; gap: 4px; flex-wrap: wrap; }
+        .preset-btn {
+            padding: 5px 11px; background: var(--bg-input); border: 1px solid var(--border);
+            border-radius: 16px; color: var(--text-secondary); font-size: 0.68rem; font-weight: 600;
+            cursor: pointer; transition: var(--transition-fast); font-family: inherit; white-space: nowrap;
+        }
+        .preset-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,77,26,0.05); }
+        .preset-btn.active-preset { border-color: var(--accent); background: var(--accent); color: #fff; box-shadow: 0 3px 10px var(--accent-glow); }
+
+        /* Boom Cards */
+        .boom-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        @media (max-width: 380px) { .boom-grid { grid-template-columns: repeat(2, 1fr); } }
+        .boom-card {
+            background: var(--bg-tertiary); border: 2px solid var(--border);
+            border-radius: var(--radius-lg); padding: 12px 6px; text-align: center;
+            transition: var(--transition); position: relative; overflow: hidden; cursor: pointer;
+        }
+        .boom-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .boom-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 3px; background: transparent; transition: var(--transition);
+        }
+        .boom-card.active { border-color: #3a3a3a; background: #1e1e1e; }
+        .boom-card.active::before { background: var(--accent); }
+        .boom-card.best {
+            border-color: var(--gold);
+            background: linear-gradient(180deg, rgba(245,166,35,0.12) 0%, rgba(245,166,35,0.01) 100%);
+            box-shadow: 0 8px 30px rgba(245,166,35,0.2);
+            animation: bestGlow 2s infinite;
+        }
+        @keyframes bestGlow {
+            0%, 100% { box-shadow: 0 8px 30px rgba(245,166,35,0.2); }
+            50% { box-shadow: 0 8px 45px rgba(245,166,35,0.35); }
+        }
+        .boom-card.best::before { background: var(--gold); }
+        .boom-card.zero { opacity: 0.25; pointer-events: none; }
+        .card-icon { font-size: 1.6rem; margin-bottom: 2px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
+        .card-name { font-size: 0.6rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1px; }
+        .card-val { font-size: 1.5rem; font-weight: 800; letter-spacing: -1px; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
+        .boom-card.best .card-val { color: var(--gold); }
+        .best-tag {
+            display: inline-block; font-size: 0.48rem; font-weight: 700; color: var(--gold);
+            background: rgba(245,166,35,0.2); padding: 2px 7px; border-radius: 20px;
+            margin-top: 2px; letter-spacing: 0.5px; border: 1px solid rgba(245,166,35,0.3);
+        }
+
+        /* Resource Chips */
+        .res-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+        @media (max-width: 500px) { .res-row { grid-template-columns: repeat(3, 1fr); } }
+        .res-chip {
+            background: var(--bg-tertiary); border: 1px solid var(--border);
+            border-radius: var(--radius-md); padding: 10px 4px; text-align: center;
+            transition: var(--transition); cursor: default;
+        }
+        .res-chip:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+        .res-chip.sulfur-chip { border-color: rgba(245,166,35,0.35); background: rgba(245,166,35,0.05); }
+        .res-chip.sulfur-chip:hover { box-shadow: 0 6px 20px rgba(245,166,35,0.15); }
+        .res-emoji { font-size: 1.1rem; margin-bottom: 1px; }
+        .res-val { font-size: 0.85rem; font-weight: 700; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
+        .sulfur-chip .res-val { color: var(--gold); }
+        .res-label { font-size: 0.55rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.7px; }
+
+        /* Craft Toggle */
+        .toggle-btn {
+            width: 100%; padding: 10px 14px; background: var(--bg-tertiary);
+            border: 2px dashed var(--border); border-radius: var(--radius-md);
+            color: var(--text-secondary); font-size: 0.72rem; font-weight: 600;
+            cursor: pointer; transition: var(--transition); text-transform: uppercase;
+            letter-spacing: 1.5px; font-family: inherit; display: flex;
+            align-items: center; justify-content: center; gap: 6px;
+        }
+        .toggle-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,77,26,0.03); }
+        .collapse-panel {
+            background: var(--bg-tertiary); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); padding: 14px; display: none;
+            animation: slideDown 0.3s ease; margin-top: 4px;
+        }
+        .collapse-panel.open { display: block; }
+        @keyframes slideDown {
+            from { opacity: 0; max-height: 0; }
+            to { opacity: 1; max-height: 400px; }
+        }
+        .collapse-panel h4 { color: var(--accent); margin-bottom: 6px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
+        .info-box {
+            color: var(--text-secondary); font-size: 0.7rem; line-height: 1.7;
+            margin-bottom: 8px; padding: 8px 12px; background: var(--bg-input);
+            border-radius: var(--radius-sm); border-left: 3px solid var(--accent);
+        }
+        .mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 5px; }
+        .mini-item {
+            background: var(--bg-input); border-radius: var(--radius-xs); padding: 7px 9px;
+            display: flex; align-items: center; gap: 7px; transition: var(--transition-fast);
+        }
+        .mini-item:hover { background: var(--bg-hover); }
+        .mini-emoji { font-size: 1rem; }
+        .mini-label { font-size: 0.52rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+        .mini-val { font-size: 0.8rem; font-weight: 700; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
+        .mini-val.highlight { color: var(--gold); }
+
+        /* Efficiency */
+        .eff-wrap {
+            background: var(--bg-input); border-radius: 22px; height: 20px;
+            overflow: hidden; border: 1px solid var(--border); margin: 4px 0;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .eff-bar {
+            height: 100%; border-radius: 22px;
+            background: linear-gradient(90deg, #10b981 0%, #f5a623 50%, #ef4444 100%);
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        .eff-bar::after {
+            content: ''; position: absolute; right: 2px; top: 2px; bottom: 2px;
+            width: 16px; background: rgba(255,255,255,0.25); border-radius: 50%;
+        }
+        .eff-labels { display: flex; justify-content: space-between; font-size: 0.55rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+
+        /* Planner */
+        .plan-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 9px 12px; background: var(--bg-tertiary); border-radius: var(--radius-md);
+            border: 1px solid var(--border); gap: 8px; flex-wrap: wrap;
+            transition: var(--transition-fast); animation: fadeSlideIn 0.3s ease;
+        }
+        .plan-item:hover { border-color: var(--border-hover); }
+        .plan-info { display: flex; align-items: center; gap: 7px; min-width: 0; }
+        .plan-name { font-size: 0.8rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .plan-badge { background: var(--accent); color: #fff; font-size: 0.62rem; font-weight: 700; padding: 2px 8px; border-radius: 16px; }
+        .plan-cost { font-size: 0.68rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+        .plan-del {
+            background: none; border: 1px solid var(--red); color: var(--red);
+            border-radius: 50%; width: 26px; height: 26px; cursor: pointer;
+            font-size: 0.85rem; transition: var(--transition-fast);
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .plan-del:hover { background: var(--red); color: #fff; box-shadow: 0 3px 12px var(--red-glow); }
+        .plan-summary {
+            background: var(--bg-tertiary); border: 2px solid var(--gold);
+            border-radius: var(--radius-md); padding: 14px; display: flex;
+            flex-wrap: wrap; gap: 14px; justify-content: space-around;
+            box-shadow: 0 8px 28px rgba(245,166,35,0.08);
+        }
+        .plan-sum-item { text-align: center; }
+        .plan-sum-val { font-size: 1.2rem; font-weight: 800; color: var(--gold); font-family: 'JetBrains Mono', monospace; }
+        .plan-sum-label { font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+
+        /* Compare Table */
+        .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
+        .comp-table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+        .comp-table th {
+            background: var(--bg-tertiary); padding: 10px 12px; text-align: left;
+            font-weight: 700; color: var(--text-secondary); text-transform: uppercase;
+            letter-spacing: 1px; font-size: 0.63rem; position: sticky; top: 0; z-index: 1;
+        }
+        .comp-table td { padding: 9px 12px; border-top: 1px solid var(--border); color: var(--text-primary); font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+        .comp-table tr { transition: var(--transition-fast); }
+        .comp-table tr:hover td { background: rgba(255,255,255,0.015); }
+        .comp-table .best-cell { color: var(--gold); font-weight: 700; text-shadow: 0 0 6px var(--gold-glow); }
+
+        /* History */
+        .hist-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 10px; background: var(--bg-input); border-radius: var(--radius-sm);
+            border: 1px solid var(--border); font-size: 0.7rem; cursor: pointer;
+            transition: var(--transition-fast); gap: 6px;
+        }
+        .hist-item:hover { border-color: var(--accent); background: var(--bg-hover); }
+        .hist-time { font-size: 0.58rem; color: var(--text-muted); white-space: nowrap; }
+
+        /* Toast */
+        .toast-container { position: fixed; bottom: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 6px; }
+        .toast {
+            padding: 10px 18px; background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius-md); color: var(--text-primary); font-size: 0.78rem;
+            font-weight: 600; box-shadow: var(--shadow-lg);
+            animation: toastIn 0.35s ease, toastOut 0.35s ease 2.8s forwards;
+            display: flex; align-items: center; gap: 7px;
+        }
+        .toast.ok { border-color: var(--green); }
+        .toast.err { border-color: var(--red); }
+        .toast.inf { border-color: var(--blue); }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(80px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(80px); } }
+
+        /* Footer */
+        .footer { text-align: center; font-size: 0.6rem; color: var(--text-muted); letter-spacing: 1.2px; opacity: 0.3; margin-top: 16px; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: #444; }
+
+        /* Selection */
+        ::selection { background: rgba(255,77,26,0.35); color: #fff; }
+
+        /* Focus visible */
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    </style>
+</head>
+<body>
+    <div class="particles-layer" id="particlesLayer"></div>
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="app-wrapper">
+        <!-- ========== HEADER ========== -->
+        <header class="header" id="header">
+            <div class="brand">
+                <div class="brand-icon" id="brandIcon" title="Кликни!">💣</div>
+                <div class="brand-text">
+                    <h1 data-i18n="title">Raid Calculator</h1>
+                    <span class="ver"><span class="status-dot"></span> <span data-i18n="version">Pro Suite v6.0</span></span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="search-wrap">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" class="search-input" id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="Поиск...">
+                </div>
+                <div class="lang-switcher" id="langSwitcher">
+                    <button class="lang-btn active" data-lang="ru">RU</button>
+                    <button class="lang-btn" data-lang="en">EN</button>
+                    <button class="lang-btn" data-lang="zh">中文</button>
+                    <button class="lang-btn" data-lang="ja">日本語</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Quick Bar -->
+        <div class="quick-bar">
+            <button class="quick-btn" id="favBtn" title="Избранное">⭐ <span data-i18n="favorite">Избранное</span></button>
+            <button class="quick-btn" id="copyBtn" title="Копировать">📋 <span data-i18n="copy">Копировать</span></button>
+            <button class="quick-btn" id="shareBtn" title="Поделиться">🔗 <span data-i18n="share">Поделиться</span></button>
+            <button class="quick-btn" id="resetBtn" title="Сброс">🔄 <span data-i18n="reset">Сброс</span></button>
+            <span class="live-clock" id="liveClock">🕐 --:--</span>
+        </div>
+
+        <!-- Tabs -->
+        <nav class="tabs-nav" id="tabsNav">
+            <button class="tab-btn active" data-tab="calculator">🧮 <span data-i18n="tab_calc">Калькулятор</span></button>
+            <button class="tab-btn" data-tab="planner">📋 <span data-i18n="tab_plan">Планировщик</span> <span class="tab-badge" id="planBadge">0</span></button>
+            <button class="tab-btn" data-tab="compare">📊 <span data-i18n="tab_compare">Сравнение</span></button>
+            <button class="tab-btn" data-tab="learn">📖 <span data-i18n="tab_learn">Обучение</span></button>
+            <button class="tab-btn" data-tab="history">🕰️ <span data-i18n="tab_history">История</span></button>
+        </nav>
+
+        <!-- ==================== TAB: CALCULATOR ==================== -->
+        <div class="tab-panel active" id="tab-calculator">
+            <div class="main-grid">
+                <div class="card" style="grid-row:span 2;">
+                    <div class="card-header"><span class="pulse-dot"></span> <span data-i18n="target_section">Цель</span></div>
+                    <div class="field">
+                        <label class="field-label"><span>🏗️</span> <span data-i18n="target_label">Объект</span></label>
+                        <select id="targetSelect"></select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label"><span>🔢</span> <span data-i18n="qty_label">Кол-во</span></label>
+                        <input type="number" class="num-input" id="qtyInput" value="1" min="1" max="999">
+                    </div>
+                    <div class="preset-row" id="presetRow">
+                        <button class="preset-btn active-preset" data-qty="1">1</button>
+                        <button class="preset-btn" data-qty="2">2</button>
+                        <button class="preset-btn" data-qty="4">4</button>
+                        <button class="preset-btn" data-qty="6">6</button>
+                        <button class="preset-btn" data-qty="10">10</button>
+                        <button class="preset-btn" data-qty="25">25</button>
+                        <button class="preset-btn" data-qty="50">50</button>
+                    </div>
+                    <div class="card-header">💥 <span data-i18n="explosives_needed">Взрывчатка</span></div>
+                    <div class="boom-grid" id="boomGrid"></div>
+                    <div class="card-header">⚡ <span data-i18n="eff_title">Эффективность</span></div>
+                    <div class="eff-wrap"><div class="eff-bar" id="effBar" style="width:0;"></div></div>
+                    <div class="eff-labels"><span>🟢</span><span>🟡</span><span>🔴</span></div>
+                    <p style="font-size:0.62rem;color:var(--text-muted);text-align:center;margin-top:2px;" id="effText"></p>
+                </div>
+                <div class="card">
+                    <div class="card-header">📊 <span data-i18n="resources_needed">Ресурсы</span></div>
+                    <div class="res-row" id="resRow"></div>
+                    <div class="card-header" style="margin-top:4px;">📦 <span data-i18n="craft_title">Крафт</span></div>
+                    <button class="toggle-btn" id="craftToggle">
+                        <span>🔧</span> <span data-i18n="show_craft">Развернуть</span>
+                    </button>
+                    <div class="collapse-panel" id="craftPanel"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB: PLANNER ==================== -->
+        <div class="tab-panel" id="tab-planner">
+            <div class="main-grid">
+                <div class="card">
+                    <div class="card-header">➕ <span data-i18n="plan_add">Добавить</span></div>
+                    <div class="field">
+                        <label class="field-label"><span>🏗️</span> <span data-i18n="target_label">Объект</span></label>
+                        <select id="planTargetSelect"></select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label"><span>🔢</span> <span data-i18n="qty_label">Кол-во</span></label>
+                        <input type="number" class="num-input" id="planQtyInput" value="1" min="1" max="999">
+                    </div>
+                    <button class="toggle-btn" id="planAddBtn" style="border-style:solid;border-color:var(--green);color:var(--green);">
+                        <span>➕</span> <span data-i18n="plan_add_btn">Добавить</span>
+                    </button>
+                    <button class="toggle-btn" id="planClearBtn" style="border-style:solid;border-color:var(--red);color:var(--red);margin-top:0;">
+                        <span>🗑️</span> <span data-i18n="plan_clear">Очистить</span>
+                    </button>
+                    <button class="toggle-btn" id="planExportBtn" style="border-style:solid;border-color:var(--blue);color:var(--blue);margin-top:0;">
+                        <span>📤</span> <span data-i18n="plan_export">Экспорт</span>
+                    </button>
+                </div>
+                <div class="card">
+                    <div class="card-header">📋 <span data-i18n="plan_list">План</span> <span id="planCount" style="color:var(--accent);">(0)</span></div>
+                    <div id="planList" style="display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;">
+                        <p style="color:var(--text-muted);text-align:center;padding:16px;" data-i18n="plan_empty">Пусто</p>
+                    </div>
+                    <div class="plan-summary" id="planTotal" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB: COMPARE ==================== -->
+        <div class="tab-panel" id="tab-compare">
+            <div class="card full-width">
+                <div class="card-header">📊 <span data-i18n="compare_title">Сравнение</span></div>
+                <div class="table-wrap"><table class="comp-table" id="compTable"></table></div>
+                <p style="font-size:0.6rem;color:var(--text-muted);text-align:center;" data-i18n="compare_note">🟡 Золото = лучший метод</p>
+            </div>
+        </div>
+
+        <!-- ==================== TAB: LEARN ==================== -->
+        <div class="tab-panel" id="tab-learn">
+            <div class="card full-width">
+                <div class="card-header">📖 <span data-i18n="learn_title">Школа рейдера</span></div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;" id="learnGrid"></div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB: HISTORY ==================== -->
+        <div class="tab-panel" id="tab-history">
+            <div class="card full-width">
+                <div class="card-header">🕰️ <span data-i18n="hist_title">История</span></div>
+                <div id="histList" style="display:flex;flex-direction:column;gap:5px;max-height:380px;overflow-y:auto;">
+                    <p style="color:var(--text-muted);text-align:center;padding:16px;" data-i18n="hist_empty">Пусто</p>
+                </div>
+                <button class="toggle-btn" id="histClearBtn" style="border-style:solid;border-color:var(--red);color:var(--red);">
+                    <span>🗑️</span> <span data-i18n="hist_clear">Очистить</span>
+                </button>
+            </div>
+        </div>
+
+        <p class="footer">⚡ <span data-i18n="footer">Rust Raid Calculator Pro v6.0 — Made by Raiders for Raiders</span></p>
+    </div>
+
+    <script>
+    (function() {
+        const I18N = {
+            ru: {
+                title:"Raid Calculator",version:"Pro Suite v6.0",search_placeholder:"Поиск объекта...",
+                target_section:"Цель",target_label:"Объект",qty_label:"Кол-во",
+                explosives_needed:"Взрывчатка",resources_needed:"Ресурсы",craft_title:"Крафт",
+                show_craft:"Развернуть",hide_craft:"Свернуть",eff_title:"Эффективность",
+                c4:"C4",rocket:"Ракеты",exp556:"Разрывные",beancan:"Beancan",
+                sulfur:"Сера",charcoal:"Уголь",gunpowder:"Порох",metal:"Металл",lowgrade:"Топливо",explosives:"Взрывчатка",
+                craft_r1:"1 Взрывчатка = 50 Пороха + 10 Металла + 3 Топлива",
+                craft_r2:"1 Порох = 1 Сера + 2 Угля",
+                t_sulfur:"Серы",t_charcoal:"Угля",t_gp:"Пороха",t_explosives:"Взрывчатки",
+                eff_low:"🟢 Очень экономно!",eff_mid:"🟡 Средний расход.",eff_high:"🔴 Дорого! Ищите альтернативу.",
+                tab_calc:"Калькулятор",tab_plan:"Планировщик",tab_compare:"Сравнение",tab_learn:"Обучение",tab_history:"История",
+                plan_add:"Добавить",plan_add_btn:"Добавить",plan_clear:"Очистить",plan_export:"Экспорт",
+                plan_list:"План",plan_empty:"План пуст",
+                plan_t_c4:"C4",plan_t_rocket:"Ракет",plan_t_exp:"Разрывных",plan_t_bean:"Beancan",plan_t_sulfur:"Серы всего",
+                compare_title:"Сравнение стоимости (1 объект)",compare_note:"🟡 Золото = лучший метод",
+                learn_title:"Школа рейдера",
+                learn_items:[
+                    {t:"C4 — Мощный удар",d:"Самое мощное взрывное устройство. 550 урона строениям. Требует 20 взрывчатки.",tip:"💡 Для дверей и бронестен — самый быстрый способ."},
+                    {t:"Ракеты — Сплеш-урон",d:"275 урона + сплеш. Ломает несколько объектов разом!",tip:"💡 Стреляйте в стык двух стен."},
+                    {t:"Разрывные 5.56 — Тихий рейд",d:"Самый тихий способ. Для соло-игроков. Экономит серу.",tip:"💡 185 патронов на каменную стену."},
+                    {t:"Beancan — Бюджет",d:"Самая дешёвая взрывчатка. Только порох и металл.",tip:"💡 Для старта вайпа и деревянных баз."}
+                ],
+                meta_t:"Мета-советы",meta_items:["Самый быстрый рейд: C4 по бронедверям (4 шт)","Самый дешёвый: Разрывные по камню","Большие базы: Ракеты по внешним стенам","Солому никогда не взрывать — только инструменты!","🔥 Используйте Планировщик для сложных рейдов"],
+                hist_title:"История",hist_empty:"История пуста",hist_clear:"Очистить",
+                favorite:"Избранное",copy:"Копировать",share:"Поделиться",reset:"Сброс",
+                toast_copied:"✅ Скопировано!",toast_fav_add:"⭐ В избранном!",toast_fav_rem:"Убрано из избранного",
+                toast_share:"🔗 Ссылка скопирована!",toast_reset:"🔄 Сброшено",toast_plan_add:"✅ Добавлено в план",
+                group_walls:"Стены",group_doors:"Двери",group_hatches:"Люки",group_garage:"Гаражные ворота",
+                group_windows:"Окна",group_high:"Высокие стены",group_gates:"Ворота",
+                group_fences:"Заборы",group_barricades:"Баррикады",group_deploy:"Размещаемые",
+                group_traps:"Ловушки",group_containers:"Контейнеры",
+                twig:"Солома (руками)",wood_wall:"Деревянная стена",stone_wall:"Каменная стена",metal_wall:"Металлическая стена",
+                hqm_wall:"HQM стена",armored_wall:"Бронестена",
+                wood_door:"Деревянная дверь",metal_door:"Металлическая дверь",hqm_door:"HQM дверь",armored_door:"Бронедверь",
+                wood_hatch:"Деревянный люк",metal_hatch:"Металлический люк",hqm_hatch:"HQM люк",armored_hatch:"Бронелюк",
+                garage_door:"Гаражные ворота",armored_garage:"Бронированные гаражные",
+                wood_window:"Деревянное окно",metal_window:"Металлическое окно",hqm_window:"HQM окно",armored_window:"Бронеокно",
+                wood_shutter:"Деревянные ставни",metal_shutter:"Металлические ставни",
+                high_wood:"Высокая деревянная",high_stone:"Высокая каменная",high_metal:"Высокая металлическая",high_hqm:"Высокая HQM",
+                wood_gate:"Деревянные ворота",metal_gate:"Металлические ворота",hqm_gate:"HQM ворота",armored_gate:"Броневорота",
+                wood_fence:"Деревянный забор",metal_fence:"Металлический забор",hqm_fence:"HQM забор",chainlink:"Сетка",
+                stone_barricade:"Каменная баррикада",metal_barricade:"Металлическая баррикада",wood_barricade:"Деревянная баррикада",
+                concrete_barricade:"Бетонная баррикада",sandbag:"Мешки с песком",
+                tc:"Шкаф (TC)",repair_bench:"Верстак",research_table:"Исслед. стол",
+                furnace:"Печь",large_furnace:"Большая печь",refinery:"Нефтеперегонка",
+                wood_shop:"Деревянная витрина",metal_shop:"Металлическая витрина",
+                auto_turret:"Автотурель",flame_turret:"Огнемёт",shotgun_trap:"Дробовик-ловушка",landmine:"Мина",
+                wood_box:"Деревянный ящик",metal_box:"Металлический ящик",fridge:"Холодильник",locker:"Шкафчик",vending:"Торговый автомат",
+                footer:"Rust Raid Calculator Pro v6.0 — Made by Raiders for Raiders",
+                best_choice:"Лучший"
+            },
+            en: {
+                title:"Raid Calculator",version:"Pro Suite v6.0",search_placeholder:"Search...",
+                target_section:"Target",target_label:"Object",qty_label:"Qty",
+                explosives_needed:"Explosives",resources_needed:"Resources",craft_title:"Craft",eff_title:"Efficiency",
+                show_craft:"Expand",hide_craft:"Collapse",
+                c4:"C4",rocket:"Rockets",exp556:"Exp 5.56",beancan:"Beancan",
+                sulfur:"Sulfur",charcoal:"Charcoal",gunpowder:"Gunpowder",metal:"Metal",lowgrade:"Low Grade",explosives:"Explosives",
+                craft_r1:"1 Explosive = 50 GP + 10 Metal + 3 Low Grade",craft_r2:"1 GP = 1 Sulfur + 2 Charcoal",
+                t_sulfur:"Sulfur",t_charcoal:"Charcoal",t_gp:"Gunpowder",t_explosives:"Explosives",
+                eff_low:"🟢 Very efficient!",eff_mid:"🟡 Average cost.",eff_high:"🔴 Expensive!",
+                tab_calc:"Calculator",tab_plan:"Planner",tab_compare:"Compare",tab_learn:"Learn",tab_history:"History",
+                plan_add:"Add",plan_add_btn:"Add",plan_clear:"Clear",plan_export:"Export",
+                plan_list:"Plan",plan_empty:"Empty",
+                plan_t_c4:"C4",plan_t_rocket:"Rockets",plan_t_exp:"Exp 5.56",plan_t_bean:"Beancans",plan_t_sulfur:"Total Sulfur",
+                compare_title:"Cost Comparison (1 obj)",compare_note:"🟡 Gold = best method",
+                learn_title:"Raider's School",
+                learn_items:[
+                    {t:"C4 — Heavy Hitter",d:"Most powerful. 550 building damage.",tip:"💡 Use for doors and armored walls."},
+                    {t:"Rockets — Splash",d:"275 damage + splash. Breaks multiple objects!",tip:"💡 Aim at wall seams."},
+                    {t:"Exp 5.56 — Silent",d:"Quietest method. Saves sulfur.",tip:"💡 185 bullets per stone wall."},
+                    {t:"Beancan — Budget",d:"Cheapest explosive. No components.",tip:"💡 For early wipe raids."}
+                ],
+                meta_t:"Pro Tips",meta_items:["Fastest: C4 on armored doors (4)","Cheapest: Exp 5.56 on stone","Large bases: Rockets on externals","Never raid twig with explosives!","🔥 Use Planner for complex raids"],
+                hist_title:"History",hist_empty:"No history",hist_clear:"Clear",
+                favorite:"Favorite",copy:"Copy",share:"Share",reset:"Reset",
+                toast_copied:"✅ Copied!",toast_fav_add:"⭐ Added!",toast_fav_rem:"Removed",
+                toast_share:"🔗 Link copied!",toast_reset:"🔄 Reset",toast_plan_add:"✅ Added to plan",
+                group_walls:"Walls",group_doors:"Doors",group_hatches:"Hatches",group_garage:"Garage Doors",
+                group_windows:"Windows",group_high:"High Walls",group_gates:"Gates",
+                group_fences:"Fences",group_barricades:"Barricades",group_deploy:"Deployables",
+                group_traps:"Traps",group_containers:"Containers",
+                twig:"Twig (by hand)",wood_wall:"Wooden Wall",stone_wall:"Stone Wall",metal_wall:"Metal Wall",
+                hqm_wall:"HQM Wall",armored_wall:"Armored Wall",
+                wood_door:"Wooden Door",metal_door:"Metal Door",hqm_door:"HQM Door",armored_door:"Armored Door",
+                wood_hatch:"Wooden Hatch",metal_hatch:"Metal Hatch",hqm_hatch:"HQM Hatch",armored_hatch:"Armored Hatch",
+                garage_door:"Garage Door",armored_garage:"Armored Garage",
+                wood_window:"Wooden Window",metal_window:"Metal Window",hqm_window:"HQM Window",armored_window:"Armored Window",
+                wood_shutter:"Wooden Shutters",metal_shutter:"Metal Shutters",
+                high_wood:"High Wooden",high_stone:"High Stone",high_metal:"High Metal",high_hqm:"High HQM",
+                wood_gate:"Wooden Gate",metal_gate:"Metal Gate",hqm_gate:"HQM Gate",armored_gate:"Armored Gate",
+                wood_fence:"Wooden Fence",metal_fence:"Metal Fence",hqm_fence:"HQM Fence",chainlink:"Chainlink",
+                stone_barricade:"Stone Barricade",metal_barricade:"Metal Barricade",wood_barricade:"Wooden Barricade",
+                concrete_barricade:"Concrete Barricade",sandbag:"Sandbags",
+                tc:"Tool Cupboard",repair_bench:"Repair Bench",research_table:"Research Table",
+                furnace:"Furnace",large_furnace:"Large Furnace",refinery:"Oil Refinery",
+                wood_shop:"Wooden Shopfront",metal_shop:"Metal Shopfront",
+                auto_turret:"Auto Turret",flame_turret:"Flame Turret",shotgun_trap:"Shotgun Trap",landmine:"Landmine",
+                wood_box:"Wooden Box",metal_box:"Metal Box",fridge:"Fridge",locker:"Locker",vending:"Vending Machine",
+                footer:"Rust Raid Calculator Pro v6.0 — Made by Raiders for Raiders",
+                best_choice:"Best"
+            },
+            zh: {
+                title:"Raid 计算器",version:"Pro v6.0",search_placeholder:"搜索...",
+                target_section:"目标",target_label:"对象",qty_label:"数量",
+                explosives_needed:"爆炸物",resources_needed:"资源",craft_title:"制作",eff_title:"效率",
+                show_craft:"展开",hide_craft:"折叠",
+                c4:"C4",rocket:"火箭",exp556:"爆破弹",beancan:"豆罐",
+                sulfur:"硫磺",charcoal:"木炭",gunpowder:"火药",metal:"金属",lowgrade:"燃料",explosives:"爆炸物",
+                craft_r1:"1爆炸物=50火药+10金属+3燃料",craft_r2:"1火药=1硫磺+2木炭",
+                t_sulfur:"硫磺",t_charcoal:"木炭",t_gp:"火药",t_explosives:"爆炸物",
+                eff_low:"🟢 高效!",eff_mid:"🟡 中等",eff_high:"🔴 昂贵",
+                tab_calc:"计算器",tab_plan:"计划",tab_compare:"对比",tab_learn:"学习",tab_history:"历史",
+                plan_add:"添加",plan_add_btn:"添加",plan_clear:"清空",plan_export:"导出",
+                plan_list:"计划",plan_empty:"空",
+                plan_t_c4:"C4",plan_t_rocket:"火箭",plan_t_exp:"爆破弹",plan_t_bean:"豆罐",plan_t_sulfur:"硫磺",
+                compare_title:"成本对比",compare_note:"🟡 金色=最佳",
+                learn_title:"学院",
+                learn_items:[
+                    {t:"C4 — 重击",d:"最强。550伤害。",tip:"💡 用于门和装甲墙。"},
+                    {t:"火箭 — 溅射",d:"275伤害+溅射。",tip:"💡 瞄准接缝。"},
+                    {t:"爆破弹 — 静音",d:"最安静。省硫磺。",tip:"💡 185发/石墙。"},
+                    {t:"豆罐 — 经济",d:"最便宜。无需组件。",tip:"💡 初期使用。"}
+                ],
+                meta_t:"技巧",meta_items:["最快:C4装甲门","最省:爆破弹石墙","大基地:火箭外墙","别炸树枝墙!","🔥 用计划器规划复杂突袭"],
+                hist_title:"历史",hist_empty:"无记录",hist_clear:"清除",
+                favorite:"收藏",copy:"复制",share:"分享",reset:"重置",
+                toast_copied:"✅ 已复制!",toast_fav_add:"⭐ 已收藏!",toast_fav_rem:"取消",
+                toast_share:"🔗 链接已复制!",toast_reset:"🔄 已重置",toast_plan_add:"✅ 已添加",
+                group_walls:"墙",group_doors:"门",group_hatches:"舱口",group_garage:"车库门",
+                group_windows:"窗",group_high:"高墙",group_gates:"大门",
+                group_fences:"围栏",group_barricades:"路障",group_deploy:"可部署",group_traps:"陷阱",group_containers:"容器",
+                twig:"树枝(手)",wood_wall:"木墙",stone_wall:"石墙",metal_wall:"金属墙",hqm_wall:"HQM墙",armored_wall:"装甲墙",
+                wood_door:"木门",metal_door:"金属门",hqm_door:"HQM门",armored_door:"装甲门",
+                wood_hatch:"木舱口",metal_hatch:"金属舱口",hqm_hatch:"HQM舱口",armored_hatch:"装甲舱口",
+                garage_door:"车库门",armored_garage:"装甲车库",
+                wood_window:"木窗",metal_window:"金属窗",hqm_window:"HQM窗",armored_window:"装甲窗",
+                wood_shutter:"木百叶",metal_shutter:"金属百叶",
+                high_wood:"高木",high_stone:"高石",high_metal:"高金属",high_hqm:"高HQM",
+                wood_gate:"木门",metal_gate:"金属门",hqm_gate:"HQM门",armored_gate:"装甲门",
+                wood_fence:"木围栏",metal_fence:"金属围栏",hqm_fence:"HQM围栏",chainlink:"铁丝网",
+                stone_barricade:"石路障",metal_barricade:"金属路障",wood_barricade:"木路障",concrete_barricade:"混凝土",sandbag:"沙袋",
+                tc:"工具柜",repair_bench:"修理台",research_table:"研究桌",
+                furnace:"熔炉",large_furnace:"大熔炉",refinery:"炼油机",
+                wood_shop:"木店面",metal_shop:"金属店面",
+                auto_turret:"自动炮塔",flame_turret:"火焰炮塔",shotgun_trap:"霰弹陷阱",landmine:"地雷",
+                wood_box:"木箱",metal_box:"金属箱",fridge:"冰箱",locker:"储物柜",vending:"售货机",
+                footer:"Rust Raid Calculator Pro v6.0",
+                best_choice:"最佳"
+            },
+            ja: {
+                title:"Raid 計算機",version:"Pro v6.0",search_placeholder:"検索...",
+                target_section:"対象",target_label:"オブジェクト",qty_label:"数量",
+                explosives_needed:"爆発物",resources_needed:"資源",craft_title:"クラフト",eff_title:"効率",
+                show_craft:"展開",hide_craft:"折畳",
+                c4:"C4",rocket:"ロケット",exp556:"炸裂弾",beancan:"豆缶",
+                sulfur:"硫黄",charcoal:"木炭",gunpowder:"火薬",metal:"金属",lowgrade:"燃料",explosives:"爆発物",
+                craft_r1:"爆発物1=火薬50+金属10+燃料3",craft_r2:"火薬1=硫黄1+木炭2",
+                t_sulfur:"硫黄",t_charcoal:"木炭",t_gp:"火薬",t_explosives:"爆発物",
+                eff_low:"🟢 高效!",eff_mid:"🟡 普通",eff_high:"🔴 高コスト",
+                tab_calc:"計算機",tab_plan:"計画",tab_compare:"比較",tab_learn:"学習",tab_history:"履歴",
+                plan_add:"追加",plan_add_btn:"追加",plan_clear:"クリア",plan_export:"輸出",
+                plan_list:"計画",plan_empty:"空",
+                plan_t_c4:"C4",plan_t_rocket:"ロケット",plan_t_exp:"炸裂弾",plan_t_bean:"豆缶",plan_t_sulfur:"硫黄",
+                compare_title:"比較",compare_note:"🟡 金色=最適",
+                learn_title:"学校",
+                learn_items:[
+                    {t:"C4 — 強打",d:"最強。550ダメージ。",tip:"💡 ドアと装甲壁に。"},
+                    {t:"ロケット — 範囲",d:"275ダメージ+範囲。",tip:"💡 継ぎ目を狙え。"},
+                    {t:"炸裂弾 — 静音",d:"最も静か。硫黄節約。",tip:"💡 石壁に185発。"},
+                    {t:"豆缶 — 予算",d:"最安。部品不要。",tip:"💡 初期用。"}
+                ],
+                meta_t:"コツ",meta_items:["最速:C4装甲扉","最安:炸裂弾石壁","大基地:ロケット外壁","小枝に爆発物使うな!","🔥 計画機で複雑なレイドを"],
+                hist_title:"履歴",hist_empty:"なし",hist_clear:"クリア",
+                favorite:"お気に入り",copy:"コピー",share:"共有",reset:"リセット",
+                toast_copied:"✅ コピー!",toast_fav_add:"⭐ 追加!",toast_fav_rem:"解除",
+                toast_share:"🔗 リンクコピー!",toast_reset:"🔄 リセット",toast_plan_add:"✅ 追加",
+                group_walls:"壁",group_doors:"ドア",group_hatches:"ハッチ",group_garage:"ガレージ",
+                group_windows:"窓",group_high:"高壁",group_gates:"ゲート",
+                group_fences:"フェンス",group_barricades:"防壁",group_deploy:"設置物",group_traps:"罠",group_containers:"容器",
+                twig:"小枝(手)",wood_wall:"木壁",stone_wall:"石壁",metal_wall:"金属壁",hqm_wall:"HQM壁",armored_wall:"装甲壁",
+                wood_door:"木扉",metal_door:"金属扉",hqm_door:"HQM扉",armored_door:"装甲扉",
+                wood_hatch:"木ハッチ",metal_hatch:"金属ハッチ",hqm_hatch:"HQMハッチ",armored_hatch:"装甲ハッチ",
+                garage_door:"ガレージ",armored_garage:"装甲ガレージ",
+                wood_window:"木窓",metal_window:"金属窓",hqm_window:"HQM窓",armored_window:"装甲窓",
+                wood_shutter:"木鎧戸",metal_shutter:"金属鎧戸",
+                high_wood:"高木",high_stone:"高石",high_metal:"高金属",high_hqm:"高HQM",
+                wood_gate:"木ゲート",metal_gate:"金属ゲート",hqm_gate:"HQMゲート",armored_gate:"装甲ゲート",
+                wood_fence:"木柵",metal_fence:"金属柵",hqm_fence:"HQM柵",chainlink:"金網",
+                stone_barricade:"石防壁",metal_barricade:"金属防壁",wood_barricade:"木防壁",concrete_barricade:"コンクリ",sandbag:"土嚢",
+                tc:"工具棚",repair_bench:"修理台",research_table:"研究台",
+                furnace:"炉",large_furnace:"大型炉",refinery:"精油所",
+                wood_shop:"木店舗",metal_shop:"金属店舗",
+                auto_turret:"自動砲塔",flame_turret:"火炎砲塔",shotgun_trap:"散弾罠",landmine:"地雷",
+                wood_box:"木箱",metal_box:"金属箱",fridge:"冷蔵庫",locker:"ロッカー",vending:"自販機",
+                footer:"Rust Raid Calculator Pro v6.0",
+                best_choice:"最適"
+            }
+        };
+
+        const DB = [
+            {id:"twig-wall",g:"group_walls",n:"twig",c4:0,r:0,e:0,b:0},
+            {id:"wood-wall",g:"group_walls",n:"wood_wall",c4:0,r:2,e:49,b:13},
+            {id:"stone-wall",g:"group_walls",n:"stone_wall",c4:2,r:8,e:185,b:56},
+            {id:"metal-wall",g:"group_walls",n:"metal_wall",c4:4,r:16,e:365,b:112},
+            {id:"hqm-wall",g:"group_walls",n:"hqm_wall",c4:3,r:15,e:350,b:105},
+            {id:"armored-wall",g:"group_walls",n:"armored_wall",c4:8,r:31,e:799,b:223},
+            {id:"wood-door",g:"group_doors",n:"wood_door",c4:0,r:2,e:49,b:13},
+            {id:"metal-door",g:"group_doors",n:"metal_door",c4:2,r:8,e:185,b:56},
+            {id:"hqm-door",g:"group_doors",n:"hqm_door",c4:3,r:15,e:350,b:105},
+            {id:"armored-door",g:"group_doors",n:"armored_door",c4:4,r:16,e:365,b:112},
+            {id:"wood-hatch",g:"group_hatches",n:"wood_hatch",c4:0,r:2,e:49,b:13},
+            {id:"metal-hatch",g:"group_hatches",n:"metal_hatch",c4:2,r:8,e:185,b:56},
+            {id:"hqm-hatch",g:"group_hatches",n:"hqm_hatch",c4:3,r:15,e:350,b:105},
+            {id:"armored-hatch",g:"group_hatches",n:"armored_hatch",c4:4,r:16,e:365,b:112},
+            {id:"garage-door",g:"group_garage",n:"garage_door",c4:3,r:12,e:275,b:84},
+            {id:"armored-garage",g:"group_garage",n:"armored_garage",c4:8,r:31,e:799,b:223},
+            {id:"wood-window",g:"group_windows",n:"wood_window",c4:0,r:2,e:49,b:13},
+            {id:"metal-window",g:"group_windows",n:"metal_window",c4:2,r:8,e:185,b:56},
+            {id:"hqm-window",g:"group_windows",n:"hqm_window",c4:3,r:15,e:350,b:105},
+            {id:"armored-window",g:"group_windows",n:"armored_window",c4:4,r:16,e:365,b:112},
+            {id:"wood-shutter",g:"group_windows",n:"wood_shutter",c4:0,r:2,e:49,b:13},
+            {id:"metal-shutter",g:"group_windows",n:"metal_shutter",c4:2,r:8,e:185,b:56},
+            {id:"high-wood",g:"group_high",n:"high_wood",c4:0,r:4,e:98,b:26},
+            {id:"high-stone",g:"group_high",n:"high_stone",c4:4,r:16,e:370,b:112},
+            {id:"high-metal",g:"group_high",n:"high_metal",c4:8,r:32,e:730,b:224},
+            {id:"high-hqm",g:"group_high",n:"high_hqm",c4:6,r:30,e:700,b:210},
+            {id:"wood-gate",g:"group_gates",n:"wood_gate",c4:0,r:2,e:49,b:13},
+            {id:"metal-gate",g:"group_gates",n:"metal_gate",c4:2,r:8,e:185,b:56},
+            {id:"hqm-gate",g:"group_gates",n:"hqm_gate",c4:3,r:15,e:350,b:105},
+            {id:"armored-gate",g:"group_gates",n:"armored_gate",c4:8,r:31,e:799,b:223},
+            {id:"wood-fence",g:"group_fences",n:"wood_fence",c4:0,r:1,e:25,b:7},
+            {id:"metal-fence",g:"group_fences",n:"metal_fence",c4:1,r:4,e:93,b:28},
+            {id:"hqm-fence",g:"group_fences",n:"hqm_fence",c4:2,r:8,e:185,b:56},
+            {id:"chainlink",g:"group_fences",n:"chainlink",c4:0,r:1,e:25,b:7},
+            {id:"wood-barricade",g:"group_barricades",n:"wood_barricade",c4:0,r:2,e:49,b:13},
+            {id:"stone-barricade",g:"group_barricades",n:"stone_barricade",c4:1,r:4,e:93,b:28},
+            {id:"metal-barricade",g:"group_barricades",n:"metal_barricade",c4:2,r:8,e:185,b:56},
+            {id:"concrete-barricade",g:"group_barricades",n:"concrete_barricade",c4:2,r:8,e:185,b:56},
+            {id:"sandbag",g:"group_barricades",n:"sandbag",c4:0,r:1,e:25,b:7},
+            {id:"tc",g:"group_deploy",n:"tc",c4:2,r:8,e:185,b:56},
+            {id:"repair-bench",g:"group_deploy",n:"repair_bench",c4:1,r:4,e:93,b:28},
+            {id:"research-table",g:"group_deploy",n:"research_table",c4:1,r:4,e:93,b:28},
+            {id:"furnace",g:"group_deploy",n:"furnace",c4:0,r:2,e:49,b:13},
+            {id:"large-furnace",g:"group_deploy",n:"large_furnace",c4:2,r:8,e:185,b:56},
+            {id:"refinery",g:"group_deploy",n:"refinery",c4:2,r:8,e:185,b:56},
+            {id:"wood-shop",g:"group_deploy",n:"wood_shop",c4:0,r:2,e:49,b:13},
+            {id:"metal-shop",g:"group_deploy",n:"metal_shop",c4:2,r:8,e:185,b:56},
+            {id:"auto-turret",g:"group_traps",n:"auto_turret",c4:1,r:4,e:93,b:28},
+            {id:"flame-turret",g:"group_traps",n:"flame_turret",c4:0,r:2,e:49,b:13},
+            {id:"shotgun-trap",g:"group_traps",n:"shotgun_trap",c4:0,r:2,e:49,b:13},
+            {id:"landmine",g:"group_traps",n:"landmine",c4:0,r:1,e:25,b:7},
+            {id:"wood-box",g:"group_containers",n:"wood_box",c4:0,r:1,e:25,b:7},
+            {id:"metal-box",g:"group_containers",n:"metal_box",c4:1,r:4,e:93,b:28},
+            {id:"fridge",g:"group_containers",n:"fridge",c4:1,r:4,e:93,b:28},
+            {id:"locker",g:"group_containers",n:"locker",c4:1,r:4,e:93,b:28},
+            {id:"vending",g:"group_containers",n:"vending",c4:2,r:8,e:185,b:56}
+        ];
+
+        let L = 'ru';
+        let craftOpen = false;
+        let planItems = [];
+        let activeTab = 'calculator';
+        let history = [];
+        let favs = [];
+
+        // Safe localStorage
+        try { history = JSON.parse(localStorage.getItem('rr_history')||'[]'); } catch(e) { history = []; }
+        try { favs = JSON.parse(localStorage.getItem('rr_favs')||'[]'); } catch(e) { favs = []; }
+
+        function _(k){ return I18N[L]?.[k] || I18N['ru']?.[k] || k; }
+
+        function calc(id,q){
+            const it = DB.find(i=>i.id===id);
+            if(!it) return null;
+            const qq = Math.max(1, Math.min(999, q));
+            const c4 = it.c4 * qq;
+            const r = it.r * qq;
+            const e = it.e * qq;
+            const b = it.b * qq;
+            let ex = 0, gp = 0, mt = 0, lg = 0;
+            ex += c4*20 + r*1 + e*1;
+            gp += r*100 + e*5 + b*60 + ex*50;
+            lg += r*30 + ex*3;
+            mt += r*10 + e*5 + b*20 + ex*10;
+            const s = gp;
+            const ch = gp*2;
+            return {
+                counts: { c4, rocket: r, exp556: e, beancan: b },
+                res: { sulfur: s, charcoal: ch, gunpowder: gp, metal: mt, lowGrade: lg, explosives: ex }
+            };
+        }
+
+        function best(c){
+            const order = ['c4','rocket','exp556','beancan'];
+            let bKey = null, bVal = Infinity;
+            for(const k of order){
+                if(c[k] > 0 && c[k] < bVal){ bVal = c[k]; bKey = k; }
+            }
+            return bKey;
+        }
+
+        function buildSelect(el, filter=''){
+            const f = filter.toLowerCase().trim();
+            const groups = {};
+            DB.forEach(i => {
+                if(!groups[i.g]) groups[i.g] = [];
+                const nm = (_(i.n)||i.id).toLowerCase();
+                if(!f || nm.includes(f)) groups[i.g].push(i);
+            });
+            let h = '';
+            for(const [gk, items] of Object.entries(groups)){
+                if(!items.length) continue;
+                h += `<optgroup label="${_(gk)||gk}">`;
+                items.forEach(i => {
+                    const nm = _(i.n)||i.id;
+                    const star = favs.includes(i.id) ? ' ⭐' : '';
+                    h += `<option value="${i.id}">${nm}${star}</option>`;
+                });
+                h += '</optgroup>';
+            }
+            el.innerHTML = h || '<option value="">—</option>';
+        }
+
+        function toast(msg, type='inf'){
+            const c = document.getElementById('toastContainer');
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => { if(t.parentNode) t.remove(); }, 3200);
+        }
+
+        function addHist(id, q){
+            const it = DB.find(i=>i.id===id);
+            if(!it) return;
+            const d = calc(id, q);
+            history.unshift({ id, n: it.n, q, s: d.res.sulfur, t: Date.now() });
+            if(history.length > 50) history.length = 50;
+            try { localStorage.setItem('rr_history', JSON.stringify(history)); } catch(e) {}
+            if(activeTab === 'history') renderHist();
+        }
+
+        function renderHist(){
+            const lst = document.getElementById('histList');
+            if(!history.length){
+                lst.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:16px;">${_('hist_empty')}</p>`;
+                return;
+            }
+            lst.innerHTML = history.map((h,i) => `
+                <div class="hist-item" data-id="${h.id}" data-q="${h.q}">
+                    <span><strong>${_(h.n)||h.id}</strong> x${h.q}</span>
+                    <span style="color:var(--gold);">🟡 ${h.s.toLocaleString()} S</span>
+                    <span class="hist-time">${new Date(h.t).toLocaleString()}</span>
+                    <button class="plan-del" data-idx="${i}" style="width:20px;height:20px;font-size:0.65rem;">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function renderLearn(){
+            const g = document.getElementById('learnGrid');
+            const items = I18N[L].learn_items || I18N['ru'].learn_items;
+            const metaItems = I18N[L].meta_items || I18N['ru'].meta_items;
+            g.innerHTML = items.map(i => `
+                <div style="background:var(--bg-tertiary);border-radius:var(--radius-md);padding:14px;border:1px solid var(--border);">
+                    <h4 style="color:var(--accent);margin-bottom:8px;">${i.t}</h4>
+                    <p style="font-size:0.73rem;color:var(--text-secondary);line-height:1.6;">${i.d}</p>
+                    <p style="font-size:0.63rem;color:var(--gold);margin-top:6px;background:rgba(245,166,35,0.06);padding:7px;border-radius:6px;">${i.tip}</p>
+                </div>
+            `).join('') + `
+            <div style="margin-top:8px;padding:12px;background:var(--bg-tertiary);border-radius:var(--radius-md);border:2px solid var(--gold);grid-column:1/-1;">
+                <h4 style="color:var(--gold);margin-bottom:6px;">🏆 ${_('meta_t')}</h4>
+                <ul style="font-size:0.73rem;color:var(--text-secondary);line-height:2;padding-left:16px;">
+                    ${metaItems.map(m => `<li>${m}</li>`).join('')}
+                </ul>
+            </div>`;
+        }
+
+        function renderCalc(){
+            const id = document.getElementById('targetSelect').value;
+            let q = parseInt(document.getElementById('qtyInput').value) || 1;
+            q = Math.max(1, Math.min(999, q));
+            document.getElementById('qtyInput').value = q;
+
+            const d = calc(id, q);
+            if(!d){
+                document.getElementById('boomGrid').innerHTML = '<p style="color:var(--red);grid-column:1/-1;text-align:center;">Объект не выбран</p>';
+                document.getElementById('resRow').innerHTML = '';
+                document.getElementById('craftPanel').innerHTML = '';
+                document.getElementById('effBar').style.width = '0';
+                document.getElementById('effText').textContent = '';
+                return;
+            }
+
+            const { counts: cnt, res } = d;
+            const bm = best(cnt);
+            const cards = [
+                { k:'c4', i:'🧨', n:'c4' },
+                { k:'rocket', i:'🚀', n:'rocket' },
+                { k:'exp556', i:'🔫', n:'exp556' },
+                { k:'beancan', i:'💣', n:'beancan' }
+            ];
+
+            document.getElementById('boomGrid').innerHTML = cards.map(c => {
+                const v = cnt[c.k];
+                let cl = 'boom-card';
+                if(v > 0) cl += ' active';
+                if(c.k === bm && v > 0) cl += ' best';
+                if(v === 0) cl += ' zero';
+                const tag = (c.k === bm && v > 0) ? `<div class="best-tag">${_('best_choice')}</div>` : '';
+                return `<div class="${cl}" onclick="document.getElementById('qtyInput').focus()"><div class="card-icon">${c.i}</div><div class="card-name">${_(c.n)}</div><div class="card-val">${v}</div>${tag}</div>`;
+            }).join('');
+
+            const ress = [
+                { i:'🟡', k:'sulfur', l:'sulfur', x:'sulfur-chip' },
+                { i:'⬛', k:'charcoal', l:'charcoal', x:'' },
+                { i:'🧪', k:'gunpowder', l:'gunpowder', x:'' },
+                { i:'⚙️', k:'metal', l:'metal', x:'' },
+                { i:'🛢️', k:'lowGrade', l:'lowgrade', x:'' }
+            ];
+
+            document.getElementById('resRow').innerHTML = ress.map(r => `
+                <div class="res-chip ${r.x}">
+                    <div class="res-emoji">${r.i}</div>
+                    <div class="res-val">${res[r.k].toLocaleString()}</div>
+                    <div class="res-label">${_(r.l)}</div>
+                </div>
+            `).join('');
+
+            document.getElementById('craftPanel').innerHTML = `
+                <h4>📦 ${_('craft_title')}</h4>
+                <div class="info-box">${_('craft_r1')}<br>${_('craft_r2')}</div>
+                <div class="mini-grid">
+                    <div class="mini-item"><span class="mini-emoji">🟡</span><div><span class="mini-label">${_('t_sulfur')}</span><span class="mini-val highlight">${res.sulfur.toLocaleString()}</span></div></div>
+                    <div class="mini-item"><span class="mini-emoji">⬛</span><div><span class="mini-label">${_('t_charcoal')}</span><span class="mini-val">${res.charcoal.toLocaleString()}</span></div></div>
+                    <div class="mini-item"><span class="mini-emoji">🧪</span><div><span class="mini-label">${_('t_gp')}</span><span class="mini-val">${res.gunpowder.toLocaleString()}</span></div></div>
+                    <div class="mini-item"><span class="mini-emoji">💥</span><div><span class="mini-label">${_('t_explosives')}</span><span class="mini-val">${res.explosives.toLocaleString()}</span></div></div>
+                </div>
+            `;
+
+            const ep = Math.min(100, (res.sulfur / 50000) * 100);
+            document.getElementById('effBar').style.width = ep + '%';
+            document.getElementById('effText').textContent = ep < 20 ? _('eff_low') : (ep < 60 ? _('eff_mid') : _('eff_high'));
+
+            const toggleSpan = document.getElementById('craftToggle').querySelector('span:last-child');
+            if(toggleSpan) toggleSpan.textContent = craftOpen ? _('hide_craft') : _('show_craft');
+
+            updatePresets(q);
+
+            const fb = document.getElementById('favBtn');
+            fb.classList.toggle('active', favs.includes(id));
+
+            if(id && q > 0) addHist(id, q);
+        }
+
+        function updatePresets(q){
+            document.querySelectorAll('#presetRow .preset-btn').forEach(b => {
+                b.classList.toggle('active-preset', parseInt(b.dataset.qty) === q);
+            });
+        }
+
+        function renderPlan(){
+            const cntEl = document.getElementById('planCount');
+            const badge = document.getElementById('planBadge');
+            const lst = document.getElementById('planList');
+            const tot = document.getElementById('planTotal');
+
+            cntEl.textContent = `(${planItems.length})`;
+            badge.textContent = planItems.length;
+            badge.style.display = planItems.length ? 'inline-block' : 'none';
+
+            if(!planItems.length){
+                lst.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:16px;">${_('plan_empty')}</p>`;
+                tot.style.display = 'none';
+                return;
+            }
+
+            lst.innerHTML = planItems.map((p,i) => {
+                const it = DB.find(x => x.id === p.id);
+                const nm = it ? (_(it.n)||p.id) : p.id;
+                const d = calc(p.id, p.q);
+                return `
+                    <div class="plan-item">
+                        <div class="plan-info"><span class="plan-name">${nm}</span><span class="plan-badge">x${p.q}</span></div>
+                        <div class="plan-cost">🟡${d ? d.res.sulfur.toLocaleString() : 0} S</div>
+                        <button class="plan-del" data-idx="${i}">✕</button>
+                    </div>
+                `;
+            }).join('');
+
+            let ts = 0, tc4 = 0, tr = 0, te = 0, tb = 0;
+            planItems.forEach(p => {
+                const d = calc(p.id, p.q);
+                if(d){
+                    ts += d.res.sulfur;
+                    tc4 += d.counts.c4;
+                    tr += d.counts.rocket;
+                    te += d.counts.exp556;
+                    tb += d.counts.beancan;
+                }
+            });
+
+            tot.style.display = 'flex';
+            tot.innerHTML = `
+                <div class="plan-sum-item"><div class="plan-sum-val">${tc4}</div><div class="plan-sum-label">${_('plan_t_c4')}</div></div>
+                <div class="plan-sum-item"><div class="plan-sum-val">${tr}</div><div class="plan-sum-label">${_('plan_t_rocket')}</div></div>
+                <div class="plan-sum-item"><div class="plan-sum-val">${te}</div><div class="plan-sum-label">${_('plan_t_exp')}</div></div>
+                <div class="plan-sum-item"><div class="plan-sum-val">${tb}</div><div class="plan-sum-label">${_('plan_t_bean')}</div></div>
+                <div class="plan-sum-item"><div class="plan-sum-val" style="color:var(--gold);font-size:1.4rem;">${ts.toLocaleString()}</div><div class="plan-sum-label">${_('plan_t_sulfur')}</div></div>
+            `;
+        }
+
+        function renderComp(){
+            let rows = '';
+            DB.slice(0, 30).forEach(it => {
+                const d = calc(it.id, 1);
+                if(!d) return;
+                const bm = best(d.counts);
+                const nm = _(it.n) || it.id;
+                rows += `<tr>
+                    <td><strong>${nm}</strong></td>
+                    ${[{k:'c4',v:d.counts.c4},{k:'rocket',v:d.counts.rocket},{k:'exp556',v:d.counts.exp556},{k:'beancan',v:d.counts.beancan}].map(r => `<td class="${(r.k===bm && r.v>0)?'best-cell':''}">${r.v||'-'}</td>`).join('')}
+                    <td style="color:var(--gold);">${d.res.sulfur.toLocaleString()}</td>
+                </tr>`;
+            });
+            document.getElementById('compTable').innerHTML = `
+                <thead><tr>
+                    <th>${_('compare_title')}</th><th>🧨C4</th><th>🚀${_('rocket')}</th><th>🔫${_('exp556')}</th><th>💣${_('beancan')}</th><th>🟡${_('sulfur')}</th>
+                </tr></thead><tbody>${rows}</tbody>
+            `;
+        }
+
+        function switchTab(tabName){
+            activeTab = tabName;
+
+            // Обновляем кнопки табов
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.tab === tabName);
+            });
+
+            // Скрываем все панели
+            document.querySelectorAll('.tab-panel').forEach(p => {
+                p.classList.remove('active');
+            });
+
+            // Показываем нужную панель
+            const targetPanel = document.getElementById('tab-' + tabName);
+            if(targetPanel){
+                targetPanel.classList.add('active');
+            }
+
+            // Рендерим контент
+            if(tabName === 'compare') renderComp();
+            if(tabName === 'planner') { buildSelect(document.getElementById('planTargetSelect')); renderPlan(); }
+            if(tabName === 'history') renderHist();
+            if(tabName === 'learn') renderLearn();
+            if(tabName === 'calculator') {
+                buildSelect(document.getElementById('targetSelect'), document.getElementById('searchInput').value);
+                renderCalc();
+            }
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('tabsNav').addEventListener('click', function(e){
+            const btn = e.target.closest('.tab-btn');
+            if(!btn) return;
+            switchTab(btn.dataset.tab);
+        });
+
+        document.getElementById('targetSelect').addEventListener('change', renderCalc);
+
+        document.getElementById('qtyInput').addEventListener('input', function(){
+            let v = parseInt(this.value) || 1;
+            if(v < 1) v = 1;
+            if(v > 999) v = 999;
+            this.value = v;
+            renderCalc();
+        });
+
+        document.getElementById('presetRow').addEventListener('click', function(e){
+            const btn = e.target.closest('.preset-btn');
+            if(!btn) return;
+            document.getElementById('qtyInput').value = btn.dataset.qty;
+            renderCalc();
+        });
+
+        document.getElementById('craftToggle').addEventListener('click', function(){
+            craftOpen = !craftOpen;
+            document.getElementById('craftPanel').classList.toggle('open', craftOpen);
+            const toggleSpan = this.querySelector('span:last-child');
+            if(toggleSpan) toggleSpan.textContent = craftOpen ? _('hide_craft') : _('show_craft');
+        });
+
+        document.getElementById('searchInput').addEventListener('input', function(){
+            const v = this.value;
+            buildSelect(document.getElementById('targetSelect'), v);
+            if(activeTab === 'planner') buildSelect(document.getElementById('planTargetSelect'), v);
+            renderCalc();
+        });
+
+        document.getElementById('favBtn').addEventListener('click', function(){
+            const id = document.getElementById('targetSelect').value;
+            if(!id) return;
+            const idx = favs.indexOf(id);
+            if(idx > -1){
+                favs.splice(idx, 1);
+                toast(_('toast_fav_rem'), 'inf');
+            } else {
+                favs.push(id);
+                toast(_('toast_fav_add'), 'ok');
+            }
+            try { localStorage.setItem('rr_favs', JSON.stringify(favs)); } catch(e) {}
+            buildSelect(document.getElementById('targetSelect'), document.getElementById('searchInput').value);
+            renderCalc();
+        });
+
+        document.getElementById('copyBtn').addEventListener('click', function(){
+            const id = document.getElementById('targetSelect').value;
+            const q = parseInt(document.getElementById('qtyInput').value) || 1;
+            const d = calc(id, q);
+            if(!d) return;
+            const it = DB.find(i => i.id === id);
+            const txt = `${_(it.n)} x${q}: C4:${d.counts.c4} 🚀:${d.counts.rocket} 🔫:${d.counts.exp556} 💣:${d.counts.beancan} | Сера: ${d.res.sulfur.toLocaleString()}`;
+            navigator.clipboard.writeText(txt).then(() => toast(_('toast_copied'), 'ok'));
+        });
+
+        document.getElementById('shareBtn').addEventListener('click', function(){
+            const id = document.getElementById('targetSelect').value;
+            const q = parseInt(document.getElementById('qtyInput').value) || 1;
+            const url = new URL(window.location);
+            url.searchParams.set('obj', id);
+            url.searchParams.set('qty', q);
+            url.searchParams.set('lang', L);
+            navigator.clipboard.writeText(url.toString()).then(() => toast(_('toast_share'), 'ok'));
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', function(){
+            document.getElementById('qtyInput').value = 1;
+            document.getElementById('searchInput').value = '';
+            buildSelect(document.getElementById('targetSelect'));
+            if(activeTab === 'planner') buildSelect(document.getElementById('planTargetSelect'));
+            renderCalc();
+            toast(_('toast_reset'), 'inf');
+        });
+
+        document.getElementById('planAddBtn').addEventListener('click', function(){
+            const id = document.getElementById('planTargetSelect').value;
+            const q = parseInt(document.getElementById('planQtyInput').value) || 1;
+            if(!id) return;
+            planItems.push({ id, q: Math.max(1, Math.min(999, q)) });
+            renderPlan();
+            toast(_('toast_plan_add'), 'ok');
+        });
+
+        document.getElementById('planClearBtn').addEventListener('click', function(){
+            if(!planItems.length) return;
+            planItems = [];
+            renderPlan();
+            toast(_('toast_reset'), 'inf');
+        });
+
+        document.getElementById('planExportBtn').addEventListener('click', function(){
+            if(!planItems.length) return;
+            let txt = '';
+            let ts = 0;
+            planItems.forEach(p => {
+                const it = DB.find(i => i.id === p.id);
+                const d = calc(p.id, p.q);
+                if(d){
+                    txt += `${_(it.n)} x${p.q}: C4=${d.counts.c4} R=${d.counts.rocket} E=${d.counts.exp556} B=${d.counts.beancan} S=${d.res.sulfur.toLocaleString()}\n`;
+                    ts += d.res.sulfur;
+                }
+            });
+            txt += `\n=== TOTAL SULFUR: ${ts.toLocaleString()} ===`;
+            navigator.clipboard.writeText(txt).then(() => toast(_('toast_copied'), 'ok'));
+        });
+
+        document.getElementById('planList').addEventListener('click', function(e){
+            const delBtn = e.target.closest('.plan-del');
+            if(!delBtn) return;
+            const idx = parseInt(delBtn.dataset.idx);
+            planItems.splice(idx, 1);
+            renderPlan();
+        });
+
+        document.getElementById('histList').addEventListener('click', function(e){
+            const histItem = e.target.closest('.hist-item');
+            const delBtn = e.target.closest('.plan-del');
+
+            if(delBtn){
+                e.stopPropagation();
+                const idx = parseInt(delBtn.dataset.idx);
+                history.splice(idx, 1);
+                try { localStorage.setItem('rr_history', JSON.stringify(history)); } catch(e) {}
+                renderHist();
+                return;
+            }
+
+            if(histItem){
+                document.getElementById('targetSelect').value = histItem.dataset.id;
+                document.getElementById('qtyInput').value = histItem.dataset.q;
+                switchTab('calculator');
+                renderCalc();
+                toast('📋 Загружено из истории', 'inf');
+            }
+        });
+
+        document.getElementById('histClearBtn').addEventListener('click', function(){
+            history = [];
+            try { localStorage.setItem('rr_history', '[]'); } catch(e) {}
+            renderHist();
+            toast(_('toast_reset'), 'inf');
+        });
+
+        document.getElementById('langSwitcher').addEventListener('click', function(e){
+            const btn = e.target.closest('.lang-btn');
+            if(!btn) return;
+            L = btn.dataset.lang;
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === L));
+            updateAll();
+        });
+
+        document.getElementById('brandIcon').addEventListener('click', function(){
+            const emojis = ['💣','💥','🔥','🧨','⚡','💀','🎯','🏆'];
+            this.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+            this.style.transform = 'scale(1.3) rotate(15deg)';
+            setTimeout(() => { this.textContent = '💣'; this.style.transform = ''; }, 400);
+        });
+
+        window.addEventListener('scroll', function(){
+            document.getElementById('header').classList.toggle('scrolled', window.scrollY > 40);
+        });
+
+        function updateAll(){
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const k = el.dataset.i18n;
+                if(I18N[L]?.[k]) el.textContent = I18N[L][k];
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const k = el.dataset.i18nPlaceholder;
+                if(I18N[L]?.[k]) el.placeholder = I18N[L][k];
+            });
+            buildSelect(document.getElementById('targetSelect'), document.getElementById('searchInput').value);
+            if(activeTab === 'planner') buildSelect(document.getElementById('planTargetSelect'));
+            renderCalc();
+            if(activeTab === 'planner') renderPlan();
+            if(activeTab === 'compare') renderComp();
+            if(activeTab === 'history') renderHist();
+            if(activeTab === 'learn') renderLearn();
+            const toggleSpan = document.getElementById('craftToggle').querySelector('span:last-child');
+            if(toggleSpan) toggleSpan.textContent = craftOpen ? _('hide_craft') : _('show_craft');
+        }
+
+        function init(){
+            // Load URL params
+            const params = new URLSearchParams(window.location.search);
+            if(params.get('lang') && ['ru','en','zh','ja'].includes(params.get('lang'))){
+                L = params.get('lang');
+            }
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === L));
+
+            buildSelect(document.getElementById('targetSelect'));
+
+            if(params.get('obj')){
+                document.getElementById('targetSelect').value = params.get('obj');
+            }
+            if(params.get('qty')){
+                document.getElementById('qtyInput').value = Math.max(1, Math.min(999, parseInt(params.get('qty'))||1));
+            }
+
+            craftOpen = false;
+            document.getElementById('craftPanel').classList.remove('open');
+
+            // Particles
+            const pc = document.getElementById('particlesLayer');
+            for(let i = 0; i < 18; i++){
+                const p = document.createElement('div');
+                p.className = 'particle-dot';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.width = (Math.random() * 3 + 1) + 'px';
+                p.style.height = p.style.width;
+                p.style.animationDuration = (Math.random() * 7 + 5) + 's';
+                p.style.animationDelay = (Math.random() * 4) + 's';
+                if(Math.random() > 0.5) p.style.background = 'var(--gold)';
+                pc.appendChild(p);
+            }
+
+            // Clock
+            function tick(){
+                document.getElementById('liveClock').textContent = '🕐 ' + new Date().toLocaleTimeString();
+            }
+            tick();
+            setInterval(tick, 30000);
+
+            updateAll();
+            switchTab('calculator');
+
+            if(params.get('obj')){
+                toast('📋 Загружено по ссылке', 'inf');
+            }
+        }
+
+        init();
+    })();
+    </script>
+</body>
+</html>
